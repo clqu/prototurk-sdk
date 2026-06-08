@@ -19,6 +19,7 @@ export class EventPoller {
     private intervalId: ReturnType<typeof setInterval> | null = null;
     private since: string | null = null;
     private pollIntervalMs: number = 3000; // default to 3s
+    private isPolling: boolean = false;
 
     constructor(client: Client) {
         this.client = client;
@@ -53,6 +54,9 @@ export class EventPoller {
     }
 
     private async poll() {
+        if (this.isPolling) return;
+        this.isPolling = true;
+
         try {
             const query: Record<string, string> = {};
             if (this.since) {
@@ -92,6 +96,8 @@ export class EventPoller {
                 ClientEvents.ERROR,
                 err instanceof Error ? err : new Error(err?.toString()),
             );
+        } finally {
+            this.isPolling = false;
         }
     }
 

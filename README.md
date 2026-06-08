@@ -62,6 +62,9 @@ client.on("ready", () => {
 
 // DM Mesajlarını Dinleme
 client.on("dmMessageCreate", async (message) => {
+    // Mesaj bir komut ise normal mesaj akışını (ör. geçmişi kaydetme vs.) atla
+    if (message.isCommand) return;
+
     // Kendi kendine veya diğer botlara cevap vermeyi engelle
     if (message.fromBot || message.authorUsername === client.user?.username)
         return;
@@ -149,24 +152,33 @@ await client.posts.createComment(targetId, {
 DM ve Post (Gönderi/Yorum) komutlarınızı (ör. `/ping`) kolayca oluşturmanızı ve yönetmenizi sağlar. Client oluşturulurken `commandPrefix` verilerek (varsayılan: `/`) aktif edilebilir.
 
 - `client.commands.register(command)`: Belirtilen komutu sisteme kaydeder.
+- `client.commands.isCommand(text)`: Herhangi bir metnin kayıtlı bir komut olup olmadığını doğrular. Ayrıca gönderilerde (`@bot /komut`) kullanımını destekler.
 
-**Örnek Komut Dosyası (`./commands/ping.ts`)**
+**Örnek Komut Dosyası (`./commands/ban.ts` argümanlı kullanım)**
 
 ```typescript
 import { Command, Client, CommandMessage } from "prototurk-sdk";
 
 export default new Command({
-    name: "ping",
-    description: "Ping komutu",
-    aliases: ["pong"],
+    name: "ban",
+    description: "Kullanıcıyı banlar",
+    aliases: ["yasakla"],
     type: "all", // "dm" | "post" | "all" (varsayılan "all")
     execute: async (
         client: Client,
         message: CommandMessage,
-        args: string[],
+        args: string[], // Örn: /ban @clqu sebep => ["@clqu", "sebep"]
     ) => {
+        const targetUser = args[0];
+        const reason = args.slice(1).join(" ");
+        
+        if (!targetUser) {
+            await message.reply("Lütfen banlanacak birini etiketleyin!");
+            return;
+        }
+
         // Komut DM'den gelirse DM mesajı atar, gönderiden (mention vs.) gelirse yorum atar.
-        await message.reply("Pong!");
+        await message.reply(`${targetUser} kullanıcısı '${reason || "belirtilmedi"}' sebebiyle banlandı!`);
     },
 });
 ```

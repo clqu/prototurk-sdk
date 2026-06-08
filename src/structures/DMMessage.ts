@@ -36,6 +36,13 @@ export class DMMessage extends Base {
     }
 
     /**
+     * Checks whether this message is a registered command.
+     */
+    public get isCommand(): boolean {
+        return this.client.commands?.isCommand(this.text) || false;
+    }
+
+    /**
      * Reply to the conversation.
      * Note: The API does not have reply-to specific logic for DMs, it just sends a new message to the conversation.
      * @param content The text or message options (including imageKeys).

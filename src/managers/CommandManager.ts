@@ -34,6 +34,33 @@ export class CommandManager {
         }
         return this;
     }
+
+    /**
+     * Checks if a given text corresponds to a registered command.
+     * Takes mention prefixes into account.
+     * @param text The text to check.
+     */
+    public isCommand(text: string): boolean {
+        if (!text) return false;
+        
+        let normalizedText = text.trim();
+        if (this.client.user?.username) {
+            const mentionPrefix = `@${this.client.user.username}`;
+            if (normalizedText.startsWith(mentionPrefix)) {
+                normalizedText = normalizedText.slice(mentionPrefix.length).trim();
+            }
+        }
+        
+        if (!normalizedText.startsWith(this.prefix)) return false;
+        
+        const args = normalizedText.slice(this.prefix.length).trim().split(/ +/);
+        const commandName = args.shift()?.toLowerCase();
+        
+        if (!commandName) return false;
+        
+        return this.commands.has(commandName) || this.aliases.has(commandName);
+    }
+
     /**
      * Handles incoming DM messages.
      */
