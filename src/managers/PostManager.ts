@@ -37,7 +37,7 @@ export class PostManager {
             typeof content === "string" ? { text: content } : content;
         const data = await this.client.rest.post<{ id: string; url: string }>(
             Endpoints.POSTS,
-            payload,
+            { body: payload },
         );
         // The create response doesn't return the full post object, just id and url.
         // We should fetch it to return the full Post object.
@@ -53,7 +53,7 @@ export class PostManager {
     ): Promise<PostListResponse> {
         return this.client.rest.get<PostListResponse>(
             `${Endpoints.POSTS}/${postId}/comments`,
-            options,
+            { query: options },
         );
     }
 
@@ -68,7 +68,7 @@ export class PostManager {
             typeof content === "string" ? { text: content } : content;
         const data = await this.client.rest.post<{ id: string; url: string }>(
             `${Endpoints.POSTS}/${postId}/comments`,
-            payload,
+            { body: payload },
         );
         return this.fetch(data.id);
     }
@@ -80,7 +80,7 @@ export class PostManager {
         limit?: number;
         cursor?: string;
     }): Promise<PostListResponse> {
-        return this.client.rest.get<PostListResponse>(Endpoints.FEED, options);
+        return this.client.rest.get<PostListResponse>(Endpoints.FEED, { query: options });
     }
 
     /**
@@ -91,8 +91,7 @@ export class PostManager {
         options?: { limit?: number },
     ): Promise<PostListResponse> {
         return this.client.rest.get<PostListResponse>(Endpoints.SEARCH, {
-            q,
-            ...options,
+            query: { q, ...options }
         });
     }
 }

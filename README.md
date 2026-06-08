@@ -154,6 +154,23 @@ DM ve Post (Gönderi/Yorum) komutlarınızı (ör. `/ping`) kolayca oluşturman�
 - `client.commands.register(command)`: Belirtilen komutu sisteme kaydeder.
 - `client.commands.isCommand(text)`: Herhangi bir metnin kayıtlı bir komut olup olmadığını doğrular. Ayrıca gönderilerde (`@bot /komut`) kullanımını destekler.
 
+### 🌐 REST Manager (`client.rest`)
+
+Eğer SDK'nın henüz desteklemediği bir API uç noktası varsa, doğrudan `client.rest` üzerinden yetkilendirilmiş istekler atabilirsiniz. Bu metotlar `query` (URL parametreleri) ve `body` (JSON gövdesi) şeklinde açıkça ayrılmış seçenekler alır.
+
+```typescript
+// GET isteği (query parametreleri ile)
+const response = await client.rest.get("/custom-endpoint", { 
+    query: { limit: 10, cursor: "abc" } 
+});
+
+// POST isteği (hem body hem de query ile)
+const result = await client.rest.post("/custom-endpoint", { 
+    body: { text: "Merhaba" },
+    query: { dryRun: true }
+});
+```
+
 **Örnek Komut Dosyası (`./commands/ban.ts` argümanlı kullanım)**
 
 ```typescript

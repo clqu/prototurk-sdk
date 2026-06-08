@@ -36,7 +36,7 @@ export class DMManager {
     }): Promise<DMConversationListResponse> {
         const data = await this.client.rest.get<DMConversationListResponse>(
             Endpoints.DM_CONVERSATIONS,
-            options,
+            { query: options },
         );
 
         for (const convData of data.items) {
@@ -54,10 +54,11 @@ export class DMManager {
         conversationId: string,
         options?: { limit?: number; cursor?: string },
     ): Promise<DMMessageListResponse> {
-        return this.client.rest.get<DMMessageListResponse>(
-            `${Endpoints.DM_CONVERSATIONS}/${conversationId}/messages`,
-            options,
+        const data = await this.client.rest.get<DMMessageListResponse>(
+            Endpoints.DM_MESSAGES.replace("{id}", conversationId),
+            { query: options },
         );
+        return data;
     }
 
     /**
@@ -73,7 +74,9 @@ export class DMManager {
             id: string;
             conversationId: string;
             createdAt: string;
-        }>(`${Endpoints.DM_CONVERSATIONS}/${conversationId}/messages`, payload);
+        }>(`${Endpoints.DM_CONVERSATIONS}/${conversationId}/messages`, {
+            body: payload,
+        });
 
         // Prototurk API CreateMessageResponse doesn't return the full message struct,
         // but we can try to return a constructed structure or we might need to fetch it.

@@ -65,7 +65,7 @@ export class EventPoller {
 
             const response = await this.client.rest.get<EventsResponse>(
                 Endpoints.EVENTS,
-                query,
+                { query },
             );
 
             let cursorUpdated = false;

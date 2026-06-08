@@ -23,7 +23,7 @@ export class UploadManager {
    * @param url The URL of the image.
    */
   public async uploadFromUrl(url: string): Promise<UploadResponse> {
-    return this.client.rest.post<UploadResponse>(Endpoints.UPLOADS, { url });
+    return this.client.rest.post<UploadResponse>(Endpoints.UPLOADS, { body: { url } });
   }
 
   /**
@@ -32,7 +32,7 @@ export class UploadManager {
    * @param contentType MIME type of the image (e.g. 'image/png').
    */
   public async uploadFromBase64(dataBase64: string, contentType: string): Promise<UploadResponse> {
-    return this.client.rest.post<UploadResponse>(Endpoints.UPLOADS, { dataBase64, contentType });
+    return this.client.rest.post<UploadResponse>(Endpoints.UPLOADS, { body: { dataBase64, contentType } });
   }
 
   /**

@@ -74,11 +74,19 @@ export class RESTManager {
         return data as T;
     }
 
-    public get<T>(endpoint: string, query?: Record<string, any>) {
-        return this.request<T>(endpoint, { method: "GET", query });
+    public get<T>(endpoint: string, options?: Omit<RequestOptions, "method">) {
+        return this.request<T>(endpoint, { method: "GET", ...options });
     }
 
-    public post<T>(endpoint: string, body?: any) {
-        return this.request<T>(endpoint, { method: "POST", body });
+    public post<T>(endpoint: string, options?: Omit<RequestOptions, "method">) {
+        return this.request<T>(endpoint, { method: "POST", ...options });
+    }
+
+    public put<T>(endpoint: string, options?: Omit<RequestOptions, "method">) {
+        return this.request<T>(endpoint, { method: "PUT", ...options });
+    }
+
+    public delete<T>(endpoint: string, options?: Omit<RequestOptions, "method">) {
+        return this.request<T>(endpoint, { method: "DELETE", ...options });
     }
 }
