@@ -1,4 +1,4 @@
-import * as crypto from "crypto";
+
 import { Client } from "../client/Client";
 import { type EventData } from "./EventPoller";
 
@@ -13,10 +13,15 @@ export class WebhookHandler {
 
     /**
      * Verifies the webhook signature and processes the payload.
-     * @param rawBody The raw text body of the webhook request.
+     * @param rawBody The raw text body of the webhook request (or parsed JSON object).
      * @param signatureHeader The `X-Prototurk-Signature` header value (`t=<unix>,v1=<hex>`).
      */
-    public handleRequest(rawBody: string, signatureHeader: string): boolean {
+    public async handleRequest(
+        rawBody: string | object,
+        signatureHeader: string | undefined,
+    ): Promise<boolean> {
+        if (!signatureHeader || typeof signatureHeader !== "string") return false;
+
         const parts = signatureHeader.split(",");
         let timestamp = "";
         let signature = "";
@@ -28,33 +33,59 @@ export class WebhookHandler {
 
         if (!timestamp || !signature) return false;
 
-        // Optional: check if timestamp is not too old to prevent replay attacks (e.g. 5 minutes)
-        // const now = Math.floor(Date.now() / 1000);
-        // if (now - parseInt(timestamp, 10) > 300) return false;
+        let bodyText = "";
+        if (typeof rawBody === "string") {
+            bodyText = rawBody;
+        } else if (rawBody && typeof rawBody === "object") {
+            // Fallback for frameworks like Elysia that auto-parse JSON bodies.
+            bodyText = JSON.stringify(rawBody);
+        } else {
+            return false;
+        }
 
-        const payloadToSign = `${timestamp}.${rawBody}`;
-        const expectedSignature = crypto
-            .createHmac("sha256", this.secret)
-            .update(payloadToSign)
-            .digest("hex");
+        const payloadToSign = `${timestamp}.${bodyText}`;
 
-        if (
-            crypto.timingSafeEqual(
-                Buffer.from(signature),
-                Buffer.from(expectedSignature),
-            )
-        ) {
-            try {
-                const body = JSON.parse(rawBody);
-                if (body.events && Array.isArray(body.events)) {
-                    for (const evt of body.events) {
-                        this.client.poller.handleEvent(evt as EventData);
-                    }
+        try {
+            const encoder = new TextEncoder();
+            const key = await globalThis.crypto.subtle.importKey(
+                "raw",
+                encoder.encode(this.secret),
+                { name: "HMAC", hash: "SHA-256" },
+                false,
+                ["verify"],
+            );
+
+            const signatureBytes = new Uint8Array(
+                signature.match(/.{1,2}/g)?.map((byte) => parseInt(byte, 16)) || [],
+            );
+
+            const isVerified = await globalThis.crypto.subtle.verify(
+                "HMAC",
+                key,
+                signatureBytes,
+                encoder.encode(payloadToSign),
+            );
+
+            if (isVerified) {
+                let parsedBody: any;
+                if (typeof rawBody === "string") {
+                    parsedBody = JSON.parse(rawBody);
+                } else {
+                    parsedBody = rawBody;
+                }
+
+                if (parsedBody.events && Array.isArray(parsedBody.events)) {
+                    this.client.poller
+                        .processEvents(parsedBody.events as EventData[], parsedBody.cursor)
+                        .catch((err) => {
+                            console.error("Webhook event processing error:", err);
+                        });
                 }
                 return true;
-            } catch {
-                return false;
             }
+        } catch (err) {
+            console.error("Webhook verification error:", err);
+            return false;
         }
 
         return false;

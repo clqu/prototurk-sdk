@@ -10,6 +10,11 @@ export interface RequestOptions {
 
 export class RESTManager {
     private token: string | null = null;
+    public baseUrl: string;
+
+    constructor(options: { baseUrl?: string } = {}) {
+        this.baseUrl = options.baseUrl || API_BASE_URL;
+    }
 
     public setToken(token: string) {
         this.token = token;
@@ -28,7 +33,7 @@ export class RESTManager {
         }
 
         const { method = "GET", body, query, headers = {} } = options;
-        let url = `${API_BASE_URL}${endpoint}`;
+        let url = `${this.baseUrl}${endpoint}`;
 
         if (query) {
             const searchParams = new URLSearchParams();
@@ -47,13 +52,18 @@ export class RESTManager {
             method,
             headers: {
                 Authorization: `Bearer ${this.token}`,
-                "Content-Type": "application/json",
                 ...headers,
             },
         };
 
         if (body) {
-            fetchOptions.body = JSON.stringify(body);
+            if (body instanceof FormData) {
+                fetchOptions.body = body;
+                // fetch automatically sets Content-Type to multipart/form-data with the correct boundary
+            } else {
+                fetchOptions.body = JSON.stringify(body);
+                (fetchOptions.headers as Record<string, string>)["Content-Type"] = "application/json";
+            }
         }
 
         const response = await fetch(url, fetchOptions);

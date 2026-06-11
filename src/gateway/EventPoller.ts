@@ -20,6 +20,7 @@ export class EventPoller {
     private since: string | null = null;
     private pollIntervalMs: number = 3000; // default to 3s
     private isPolling: boolean = false;
+    private processedEvents = new Set<string>();
 
     constructor(client: Client) {
         this.client = client;
@@ -68,29 +69,7 @@ export class EventPoller {
                 { query },
             );
 
-            let cursorUpdated = false;
-
-            if (response.cursor && response.cursor !== this.since) {
-                this.since = response.cursor;
-                cursorUpdated = true;
-            }
-
-            for (const evt of response.events) {
-                this.handleEvent(evt);
-                // keep track of max cursor just in case response.cursor is missing but events exist
-                if (this.since !== evt.id) {
-                    this.since = evt.id;
-                    cursorUpdated = true;
-                }
-            }
-
-            if (
-                cursorUpdated &&
-                this.client.options.saveEventSince &&
-                this.since
-            ) {
-                await this.client.options.saveEventSince(this.since);
-            }
+            await this.processEvents(response.events, response.cursor!);
         } catch (err: any) {
             this.client.emit(
                 ClientEvents.ERROR,
@@ -101,7 +80,44 @@ export class EventPoller {
         }
     }
 
+    public async processEvents(events: EventData[], cursor?: string) {
+        let cursorUpdated = false;
+
+        if (cursor && cursor !== this.since) {
+            this.since = cursor;
+            cursorUpdated = true;
+        }
+
+        for (const evt of events) {
+            this.handleEvent(evt);
+            // keep track of max cursor just in case cursor is missing but events exist
+            if (this.since !== evt.id) {
+                this.since = evt.id;
+                cursorUpdated = true;
+            }
+        }
+
+        if (cursorUpdated && this.client.options.saveEventSince && this.since) {
+            try {
+                await this.client.options.saveEventSince(this.since);
+            } catch (err: any) {
+                this.client.emit(
+                    ClientEvents.ERROR,
+                    err instanceof Error ? err : new Error(err?.toString()),
+                );
+            }
+        }
+    }
+
     public handleEvent(event: EventData) {
+        if (this.processedEvents.has(event.id)) return;
+        this.processedEvents.add(event.id);
+
+        if (this.processedEvents.size > 1000) {
+            const firstElement = this.processedEvents.values().next().value;
+            if (firstElement) this.processedEvents.delete(firstElement);
+        }
+
         switch (event.type) {
             case "dm.message": {
                 const payload = event.payload;

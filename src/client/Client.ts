@@ -1,6 +1,6 @@
 import { EventEmitter } from "events";
 import { RESTManager } from "../rest/RESTManager";
-import { Endpoints, Events } from "../util/Constants";
+import { Endpoints, Events, API_BASE_URL, DEV_API_BASE_URL } from "../util/Constants";
 import { ClientUser, type ClientUserData } from "./ClientUser";
 import { PostManager } from "../managers/PostManager";
 import { UserManager } from "../managers/UserManager";
@@ -19,6 +19,15 @@ export interface ClientOptions {
      * Automatically start polling for events upon login. Default: true.
      */
     autoPoll?: boolean;
+    /**
+     * Whether events will be received via webhooks. Default: false.
+     * If true, the automatic poller will not start upon login.
+     */
+    useWebhooks?: boolean;
+    /**
+     * Whether to use the development API endpoint (dev.prototurk.com). Default: false.
+     */
+    devMode?: boolean;
     /**
      * Function to save the last processed event cursor.
      */
@@ -71,8 +80,10 @@ export class Client extends EventEmitter {
 
     constructor(options: ClientOptions = {}) {
         super();
-        this.options = { autoPoll: true, ...options };
-        this.rest = new RESTManager();
+        this.options = { autoPoll: true, useWebhooks: false, devMode: false, ...options };
+        this.rest = new RESTManager({
+            baseUrl: this.options.devMode ? DEV_API_BASE_URL : API_BASE_URL,
+        });
         this.user = null;
 
         this.posts = new PostManager(this);
@@ -146,7 +157,7 @@ export class Client extends EventEmitter {
 
             this.emit(Events.READY);
 
-            if (this.options.autoPoll) {
+            if (this.options.autoPoll && !this.options.useWebhooks) {
                 this.poller.start();
             }
 

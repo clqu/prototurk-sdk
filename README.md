@@ -42,6 +42,8 @@ import * as fs from "fs";
 const client = new Client({
     token: "ptk_live_BURAYA_TOKEN_GELECEK",
     autoPoll: true, // Otomatik event polling açar
+    useWebhooks: false, // Eğer webhook dinleyecekseniz bunu true yapabilirsiniz. Polling'i devre dışı bırakır.
+    devMode: false, // true yaparsanız API istekleri https://dev.prototurk.com/api/v1 adresine gider
 
     // Polling cursor (kaldığı yer) kaydetme mekanizmaları (opsiyonel ama önerilir)
     getEventSince: async () => {
@@ -235,17 +237,18 @@ Mevcut Event'ler (`ClientEvents`):
 
 ### Webhook Kullanımı
 
-Eğer Polling yerine Webhook kullanmak isterseniz, `ClientOptions` içinde `autoPoll: false` yapıp gelen istekleri doğrudan içeri aktarabilirsiniz.
+Eğer Polling yerine Webhook kullanmak isterseniz, `ClientOptions` içinde `useWebhooks: true` yaparak otomatik polling'i devre dışı bırakıp gelen istekleri doğrudan içeri aktarabilirsiniz. `WebhookHandler` her ortamda (Node, Bun, Edge vb.) sorunsuz çalışması için modern Web Crypto API kullanır.
 
 ```typescript
 import { WebhookHandler } from "prototurk-sdk";
 
 const handler = new WebhookHandler(client, "webhook_secret_key");
 
-// Örnek bir Express.js Controller'ı
-app.post("/webhook", (req, res) => {
+// Örnek bir Express.js veya Elysia Controller'ı
+app.post("/webhook", async (req, res) => {
+    // req.body raw text (string) veya önceden parse edilmiş JSON objesi olabilir.
     const signature = req.headers["x-prototurk-signature"];
-    const isVerified = handler.handleRequest(req.body, signature);
+    const isVerified = await handler.handleRequest(req.body, signature);
 
     if (!isVerified) return res.status(401).send("Invalid Signature");
     res.status(200).send("OK");

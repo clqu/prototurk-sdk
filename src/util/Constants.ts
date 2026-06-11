@@ -1,4 +1,5 @@
-export const API_BASE_URL = "https://dev.prototurk.com/api/v1";
+export const API_BASE_URL = "https://prototurk.com/api/v1";
+export const DEV_API_BASE_URL = "https://dev.prototurk.com/api/v1";
 
 export enum Endpoints {
     ME = "/me",
